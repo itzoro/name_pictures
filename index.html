@@ -200,6 +200,15 @@
             margin: 10px 0;
         }
 
+        .info-message {
+            color: #0c5460;
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
         .hidden {
             display: none !important;
         }
@@ -259,7 +268,7 @@
         </section>
 
         <!-- 场景输入区 -->
-        <section id="scene-input-section" class="hidden">
+        <section id="scene-input-section">
             <h2>📝 小报内容设置</h2>
             <label for="theme">主题/场景：</label>
             <input type="text" id="theme" placeholder="例如：超市、医院、公园、学校等">
@@ -694,9 +703,17 @@
                 if (savedKey) {
                     document.getElementById('api-key').value = savedKey;
                     this.nanoBanana = new NanoBananaClient(savedKey);
-                    document.getElementById('scene-input-section').classList.remove('hidden');
                     this.showMessage('key-status', 'API密钥已加载', 'success');
+                } else {
+                    this.showMessage('key-status', '请输入API密钥以使用生成功能', 'info');
                 }
+
+                // 设置默认主题和标题
+                document.getElementById('theme').value = '超市';
+                document.getElementById('title').value = '走进超市';
+
+                // 自动生成默认词汇
+                this.generateVocabulary(true);
 
                 // 绑定事件
                 document.getElementById('save-key').addEventListener('click', () => this.saveApiKey());
@@ -728,19 +745,17 @@
 
                 localStorage.setItem('nano_banana_api_key', apiKey);
                 this.nanoBanana = new NanoBananaClient(apiKey);
-                document.getElementById('scene-input-section').classList.remove('hidden');
-                this.showMessage('key-status', 'API密钥保存成功！', 'success');
+                this.showMessage('key-status', 'API密钥保存成功！现在可以使用生成功能了', 'success');
             }
 
             clearApiKey() {
                 localStorage.removeItem('nano_banana_api_key');
                 document.getElementById('api-key').value = '';
                 this.nanoBanana = null;
-                document.getElementById('scene-input-section').classList.add('hidden');
-                this.showMessage('key-status', 'API密钥已清除', 'success');
+                this.showMessage('key-status', 'API密钥已清除，请重新输入以使用生成功能', 'info');
             }
 
-            generateVocabulary() {
+            generateVocabulary(isAutoGenerate = false) {
                 const theme = document.getElementById('theme').value.trim();
                 const title = document.getElementById('title').value.trim();
 
@@ -762,8 +777,10 @@
                 document.getElementById('vocabulary-preview').classList.remove('hidden');
                 document.getElementById('scene-display').textContent = theme;
 
-                // 滚动到预览区
-                document.getElementById('vocabulary-preview').scrollIntoView({ behavior: 'smooth' });
+                // 如果不是自动生成，则滚动到预览区
+                if (!isAutoGenerate) {
+                    document.getElementById('vocabulary-preview').scrollIntoView({ behavior: 'smooth' });
+                }
             }
 
             displayVocabulary() {
