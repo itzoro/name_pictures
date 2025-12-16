@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>儿童识字小报生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background-color: #f0f2f5;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 32px;
+        }
+
+        h2 {
+            color: #555;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+
+        h3 {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+
+        section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus, input[type="password"]:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        button {
+            padding: 12px 24px;
+            margin: 10px 5px 10px 0;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,123,255,0.3);
+        }
+
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        button.secondary {
+            background: #6c757d;
+        }
+
+        button.secondary:hover {
+            background: #545b62;
+        }
+
+        button.success {
+            background: #28a745;
+        }
+
+        button.success:hover {
+            background: #218838;
+        }
+
+        #vocabulary-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .vocabulary-item {
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .vocabulary-item:hover {
+            transform: scale(1.05);
+        }
+
+        .vocabulary-item .chinese {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .vocabulary-item .pinyin {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .vocabulary-item .category {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            width: 0%;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        #progress-text {
+            text-align: center;
+            color: #666;
+            font-size: 16px;
+        }
+
+        #result-image {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            margin: 20px 0;
+        }
+
+        .error-message {
+            color: #dc3545;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .success-message {
+            color: #155724;
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            color: #0c5460;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .button-group {
+            margin-top: 20px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 儿童识字小报生成器</h1>
+
+        <!-- API密钥输入区 -->
+        <section id="api-key-section">
+            <h2>🔑 API密钥设置</h2>
+            <div class="info-box">
+                请输入您的Nano Banana Pro API密钥。您可以在 <a href="https://kie.ai/api-key" target="_blank">https://kie.ai/api-key</a> 获取API密钥。
+            </div>
+            <input type="password" id="api-key" placeholder="请输入您的API密钥">
+            <button id="save-key">保存密钥</button>
+            <button id="clear-key" class="secondary">清除密钥</button>
+            <div id="key-status"></div>
+        </section>
+
+        <!-- 场景输入区 -->
+        <section id="scene-input-section" class="hidden">
+            <h2>📝 小报内容设置</h2>
+            <label for="theme">主题/场景：</label>
+            <input type="text" id="theme" placeholder="例如：超市、医院、公园、学校等">
+
+            <label for="title">小报标题：</label>
+            <input type="text" id="title" placeholder="例如：走进超市、快乐的医院、美丽的公园">
+
+            <div class="info-box">
+                提示：系统将根据您输入的场景自动生成15-20个适合儿童学习的词汇，包含汉字和拼音。
+            </div>
+
+            <button id="generate-vocabulary" class="success">生成词汇</button>
+        </section>
+
+        <!-- 词汇预览区 -->
+        <section id="vocabulary-preview" class="hidden">
+            <h2>📚 生成的词汇列表</h2>
+            <p>以下是为"<strong id="scene-display"></strong>"场景生成的词汇，点击"重新生成"可以获取不同的词汇组合：</p>
+            <div id="vocabulary-list"></div>
+
+            <div class="button-group">
+                <button id="regenerate-vocabulary">重新生成词汇</button>
+                <button id="confirm-vocabulary" class="success">确认并生成海报</button>
+            </div>
+        </section>
+
+        <!-- 生成进度区 -->
+        <section id="progress-section" class="hidden">
+            <h2>🎯 正在生成识字小报</h2>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill">0%</div>
+            </div>
+            <p id="progress-text">正在处理您的请求...</p>
+        </section>
+
+        <!-- 结果展示区 -->
+        <section id="result-section" class="hidden">
+            <h2>✨ 生成的识字小报</h2>
+            <p>您的小报已生成完成！点击下载按钮保存图片：</p>
+            <img id="result-image" src="" alt="识字小报">
+
+            <div class="button-group">
+                <button id="download-image" class="success">下载图片</button>
+                <button id="generate-new">生成新的小报</button>
+            </div>
+        </section>
+
+        <footer>
+            <p>© 2024 儿童识字小报生成器 | 让学习更有趣</p>
+        </footer>
+    </div>
+
+    <script>
+        // 预定义词汇库
+        const VOCABULARY_DATABASE = {
+            '超市': {
+                core: [
+                    { chinese: '收银员', pinyin: 'shōu yín yuán', category: 'person' },
+                    { chinese: '导购员', pinyin: 'dǎo gòu yuán', category: 'person' },
+                    { chinese: '顾客', pinyin: 'gù kè', category: 'person' },
+                    { chinese: '货架', pinyin: 'huò jià', category: 'facility' },
+                    { chinese: '购物车', pinyin: 'gòu wù chē', category: 'object' },
+                    { chinese: '购物篮', pinyin: 'gòu wù lán', category: 'object' },
+                    { chinese: '收银台', pinyin: 'shōu yín tái', category: 'facility' },
+                    { chinese: '价格标签', pinyin: 'jià gé biāo qiān', category: 'object' }
+                ],
+                items: [
+                    { chinese: '苹果', pinyin: 'píng guǒ', category: 'object' },
+                    { chinese: '香蕉', pinyin: 'xiāng jiāo', category: 'object' },
+                    { chinese: '牛奶', pinyin: 'niú nǎi', category: 'object' },
+                    { chinese: '面包', pinyin: 'miàn bāo', category: 'object' },
+                    { chinese: '鸡蛋', pinyin: 'jī dàn', category: 'object' },
+                    { chinese: '蔬菜', pinyin: 'shū cài', category: 'object' },
+                    { chinese: '水果', pinyin: 'shuǐ guǒ', category: 'object' },
+                    { chinese: '肉类', pinyin: 'ròu lèi', category: 'object' },
+                    { chinese: '饮料', pinyin: 'yǐn liào', category: 'object' },
+                    { chinese: '零食', pinyin: 'líng shí', category: 'object' },
+                    { chinese: '糖果', pinyin: 'táng guǒ', category: 'object' },
+                    { chinese: '巧克力', pinyin: 'qiǎo kè lì', category: 'object' }
+                ],
+                environment: [
+                    { chinese: '入口', pinyin: 'rù kǒu', category: 'facility' },
+                    { chinese: '出口', pinyin: 'chū kǒu', category: 'facility' },
+                    { chinese: '灯', pinyin: 'dēng', category: 'facility' },
+                    { chinese: '墙', pinyin: 'qiáng', category: 'environment' },
+                    { chinese: '地板', pinyin: 'dì bǎn', category: 'environment' },
+                    { chinese: '天花板', pinyin: 'tiān huā bǎn', category: 'environment' },
+                    { chinese: '玻璃门', pinyin: 'bō li mén', category: 'facility' },
+                    { chinese: '促销海报', pinyin: 'cù xiāo hǎi bào', category: 'object' }
+                ]
+            },
+            '医院': {
+                core: [
+                    { chinese: '医生', pinyin: 'yī shēng', category: 'person' },
+                    { chinese: '护士', pinyin: 'hù shi', category: 'person' },
+                    { chinese: '病人', pinyin: 'bìng rén', category: 'person' },
+                    { chinese: '病床', pinyin: 'bìng chuáng', category: 'facility' },
+                    { chinese: '药方', pinyin: 'yào fāng', category: 'object' },
+                    { chinese: '体温计', pinyin: 'tǐ wēn jì', category: 'object' },
+                    { chinese: '听诊器', pinyin: 'tīng zhěn qì', category: 'object' },
+                    { chinese: '注射器', pinyin: 'zhù shè qì', category: 'object' }
+                ],
+                items: [
+                    { chinese: '药片', pinyin: 'yào piàn', category: 'object' },
+                    { chinese: '纱布', pinyin: 'shā bù', category: 'object' },
+                    { chinese: '口罩', pinyin: 'kǒu zhào', category: 'object' },
+                    { chinese: '手套', pinyin: 'shǒu tào', category: 'object' },
+                    { chinese: '针筒', pinyin: 'zhēn tǒng', category: 'object' },
+                    { chinese: '药水', pinyin: 'yào shuǐ', category: 'object' },
+                    { chinese: '棉签', pinyin: 'mián qiān', category: 'object' },
+                    { chinese: '胶布', pinyin: 'jiāo bù', category: 'object' },
+                    { chinese: '轮椅', pinyin: 'lún yǐ', category: 'object' },
+                    { chinese: '拐杖', pinyin: 'guǎi zhàng', category: 'object' },
+                    { chinese: '血压计', pinyin: 'xuè yā jì', category: 'object' },
+                    { chinese: '病历本', pinyin: 'bìng lì běn', category: 'object' }
+                ],
+                environment: [
+                    { chinese: '诊室', pinyin: 'zhěn shì', category: 'facility' },
+                    { chinese: '药房', pinyin: 'yào fáng', category: 'facility' },
+                    { chinese: '挂号处', pinyin: 'guà hào chù', category: 'facility' },
+                    { chinese: '走廊', pinyin: 'zǒu láng', category: 'facility' },
+                    { chinese: '窗户', pinyin: 'chuāng hù', category: 'environment' },
+                    { chinese: '手术室', pinyin: 'shǒu shù shì', category: 'facility' },
+                    { chinese: '等候区', pinyin: 'děng hòu qū', category: 'facility' },
+                    { chinese: '急诊室', pinyin: 'jí zhěn shì', category: 'facility' }
+                ]
+            },
+            '公园': {
+                core: [
+                    { chinese: '小朋友', pinyin: 'xiǎo péng yǒu', category: 'person' },
+                    { chinese: '滑梯', pinyin: 'huá tī', category: 'facility' },
+                    { chinese: '秋千', pinyin: 'qiū qiān', category: 'facility' },
+                    { chinese: '长椅', pinyin: 'cháng yǐ', category: 'facility' },
+                    { chinese: '垃圾桶', pinyin: 'lā jī tǒng', category: 'facility' },
+                    { chinese: '健身器材', pinyin: 'jiàn shēn qì cái', category: 'facility' },
+                    { chinese: '跷跷板', pinyin: 'qiāo qiāo bǎn', category: 'facility' },
+                    { chinese: '沙坑', pinyin: 'shā kēng', category: 'facility' }
+                ],
+                items: [
+                    { chinese: '气球', pinyin: 'qì qiú', category: 'object' },
+                    { chinese: '风筝', pinyin: 'fēng zheng', category: 'object' },
+                    { chinese: '足球', pinyin: 'zú qiú', category: 'object' },
+                    { chinese: '水壶', pinyin: 'shuǐ hú', category: 'object' },
+                    { chinese: '书包', pinyin: 'shū bāo', category: 'object' },
+                    { chinese: '玩具', pinyin: 'wán jù', category: 'object' },
+                    { chinese: '自行车', pinyin: 'zì xíng chē', category: 'object' },
+                    { chinese: '篮球', pinyin: 'lán qiú', category: 'object' },
+                    { chinese: '跳绳', pinyin: 'tiào shéng', category: 'object' },
+                    { chinese: '野餐垫', pinyin: 'yě cān diàn', category: 'object' },
+                    { chinese: '相机', pinyin: 'xiàng jī', category: 'object' },
+                    { chinese: '帽子', pinyin: 'mào zi', category: 'object' }
+                ],
+                environment: [
+                    { chinese: '草地', pinyin: 'cǎo dì', category: 'environment' },
+                    { chinese: '小花', pinyin: 'xiǎo huā', category: 'environment' },
+                    { chinese: '大树', pinyin: 'dà shù', category: 'environment' },
+                    { chinese: '小路', pinyin: 'xiǎo lù', category: 'facility' },
+                    { chinese: '池塘', pinyin: 'chí táng', category: 'environment' },
+                    { chinese: '喷泉', pinyin: 'pēn quán', category: 'facility' },
+                    { chinese: '假山', pinyin: 'jiǎ shān', category: 'environment' },
+                    { chinese: '亭子', pinyin: 'tíng zi', category: 'facility' }
+                ]
+            },
+            '学校': {
+                core: [
+                    { chinese: '老师', pinyin: 'lǎo shī', category: 'person' },
+                    { chinese: '学生', pinyin: 'xué sheng', category: 'person' },
+                    { chinese: '校长', pinyin: 'xiào zhǎng', category: 'person' },
+                    { chinese: '黑板', pinyin: 'hēi bǎn', category: 'facility' },
+                    { chinese: '课桌', pinyin: 'kè zhuō', category: 'facility' },
+                    { chinese: '椅子', pinyin: 'yǐ zi', category: 'facility' },
+                    { chinese: '讲台', pinyin: 'jiǎng tái', category: 'facility' },
+                    { chinese: '书包', pinyin: 'shū bāo', category: 'object' }
+                ],
+                items: [
+                    { chinese: '书本', pinyin: 'shū běn', category: 'object' },
+                    { chinese: '铅笔', pinyin: 'qiān bǐ', category: 'object' },
+                    { chinese: '橡皮', pinyin: 'xiàng pí', category: 'object' },
+                    { chinese: '尺子', pinyin: 'chǐ zi', category: 'object' },
+                    { chinese: '文具盒', pinyin: 'wén jù hé', category: 'object' },
+                    { chinese: '试卷', pinyin: 'shì juàn', category: 'object' },
+                    { chinese: '作业本', pinyin: 'zuò yè běn', category: 'object' },
+                    { chinese: '地球仪', pinyin: 'dì qiú yí', category: 'object' },
+                    { chinese: '地图', pinyin: 'dì tú', category: 'object' },
+                    { chinese: '奖状', pinyin: 'jiǎng zhuàng', category: 'object' },
+                    { chinese: '红领巾', pinyin: 'hóng lǐng jīn', category: 'object' },
+                    { chinese: '校服', pinyin: 'xiào fú', category: 'object' }
+                ],
+                environment: [
+                    { chinese: '教室', pinyin: 'jiào shì', category: 'facility' },
+                    { chinese: '操场', pinyin: 'cāo chǎng', category: 'facility' },
+                    { chinese: '图书馆', pinyin: 'tú shū guǎn', category: 'facility' },
+                    { chinese: '食堂', pinyin: 'shí táng', category: 'facility' },
+                    { chinese: '校门', pinyin: 'xiào mén', category: 'facility' },
+                    { chinese: '走廊', pinyin: 'zǒu láng', category: 'facility' },
+                    { chinese: '窗户', pinyin: 'chuāng hù', category: 'environment' },
+                    { chinese: '黑板报', pinyin: 'hēi bǎn bào', category: 'object' }
+                ]
+            }
+        };
+
+        // 提示词模板
+        const PROMPT_TEMPLATE = `请生成一张儿童识字小报《{{主题/场景}}》，竖版 A4，学习小报版式，适合 5–9 岁孩子 认字与看图识物。
+
+# 一、小报标题区（顶部）
+
+**顶部居中大标题**：《{{标题}}》
+* **风格**：十字小报 / 儿童学习报感
+* **文本要求**：大字、醒目、卡通手写体、彩色描边
+* **装饰**：周围添加与 {{主题/场景}} 相关的贴纸风装饰，颜色鲜艳
+
+# 二、小报主体（中间主画面）
+
+画面中心是一幅 **卡通插画风的「{{主题/场景}}」场景**：
+* **整体气氛**：明亮、温暖、积极
+* **构图**：物体边界清晰，方便对应文字，不要过于拥挤。
+
+**场景分区与核心内容**
+1.  **核心区域 A（主要对象）**：表现 {{主题/场景}} 的核心活动。
+2.  **核心区域 B（配套设施）**：展示相关的工具或物品。
+3.  **核心区域 C（环境背景）**：体现环境特征（如墙面、指示牌等）。
+
+**主题人物**
+* **角色**：1 位可爱卡通人物（职业/身份：与 {{主题/场景}} 匹配）。
+* **动作**：正在进行与场景相关的自然互动。
+
+# 三、必画物体与识字清单（Generated Content）
+
+**请务必在画面中清晰绘制以下物体，并为其预留贴标签的位置：**
+
+**1. 核心角色与设施：**
+{{核心词汇}}
+
+**2. 常见物品/工具：**
+{{物品词汇}}
+
+**3. 环境与装饰：**
+{{环境词汇}}
+
+*(注意：画面中的物体数量不限于此，但以上列表必须作为重点描绘对象)*
+
+# 四、识字标注规则
+
+对上述清单中的物体，贴上中文识字标签：
+* **格式**：两行制（第一行拼音带声调，第二行简体汉字）。
+* **样式**：彩色小贴纸风格，白底黑字或深色字，清晰可读。
+* **排版**：标签靠近对应的物体，不遮挡主体。
+
+# 五、画风参数
+* **风格**：儿童绘本风 + 识字小报风
+* **色彩**：高饱和、明快、温暖 (High Saturation, Warm Tone)
+* **质量**：8k resolution, high detail, vector illustration style, clean lines.`;
+
+        // 词汇生成器
+        class VocabularyGenerator {
+            generateVocabulary(scene) {
+                // 如果有预定义词汇，使用预定义的
+                if (VOCABULARY_DATABASE[scene]) {
+                    const sceneData = VOCABULARY_DATABASE[scene];
+                    const coreWords = this.shuffleArray([...sceneData.core]).slice(0, 5);
+                    const itemWords = this.shuffleArray([...sceneData.items]).slice(0, 8);
+                    const envWords = this.shuffleArray([...sceneData.environment]).slice(0, 5);
+
+                    return [...coreWords, ...itemWords, ...envWords];
+                } else {
+                    // 生成通用词汇
+                    return this.generateGenericVocabulary(scene);
+                }
+            }
+
+            generateGenericVocabulary(scene) {
+                const genericWords = [
+                    { chinese: '小朋友', pinyin: 'xiǎo péng yǒu', category: 'person' },
+                    { chinese: '老师', pinyin: 'lǎo shī', category: 'person' },
+                    { chinese: '桌子', pinyin: 'zhuō zi', category: 'facility' },
+                    { chinese: '椅子', pinyin: 'yǐ zi', category: 'facility' },
+                    { chinese: '书', pinyin: 'shū', category: 'object' },
+                    { chinese: '笔', pinyin: 'bǐ', category: 'object' },
+                    { chinese: '门', pinyin: 'mén', category: 'facility' },
+                    { chinese: '窗', pinyin: 'chuāng', category: 'environment' },
+                    { chinese: '灯', pinyin: 'dēng', category: 'facility' },
+                    { chinese: '墙', pinyin: 'qiáng', category: 'environment' },
+                    { chinese: '地板', pinyin: 'dì bǎn', category: 'environment' },
+                    { chinese: '天花板', pinyin: 'tiān huā bǎn', category: 'environment' },
+                    { chinese: '玩具', pinyin: 'wán jù', category: 'object' },
+                    { chinese: '球', pinyin: 'qiú', category: 'object' },
+                    { chinese: '花', pinyin: 'huā', category: 'environment' },
+                    { chinese: '树', pinyin: 'shù', category: 'environment' },
+                    { chinese: '路', pinyin: 'lù', category: 'facility' },
+                    { chinese: '水', pinyin: 'shuǐ', category: 'environment' },
+                    { chinese: '房子', pinyin: 'fáng zi', category: 'facility' },
+                    { chinese: '汽车', pinyin: 'qì chē', category: 'object' }
+                ];
+
+                return this.shuffleArray(genericWords).slice(0, 18);
+            }
+
+            shuffleArray(array) {
+                const newArray = [...array];
+                for (let i = newArray.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+                }
+                return newArray;
+            }
+        }
+
+        // 提示词生成器
+        class PromptBuilder {
+            buildPrompt(theme, title, vocabulary) {
+                // 按类别分组词汇
+                const coreWords = vocabulary.filter(v => v.category === 'person' || v.category === 'facility').slice(0, 5);
+                const itemWords = vocabulary.filter(v => v.category === 'object').slice(0, 8);
+                const envWords = vocabulary.filter(v => v.category === 'environment').slice(0, 5);
+
+                // 格式化词汇
+                const formatWords = (words) => {
+                    return words.map(w => `${w.pinyin} ${w.chinese}`).join(', ');
+                };
+
+                // 替换模板变量
+                let prompt = PROMPT_TEMPLATE;
+                prompt = prompt.replace(/{{主题\/场景}}/g, theme);
+                prompt = prompt.replace(/{{标题}}/g, title);
+                prompt = prompt.replace(/{{核心词汇}}/g, formatWords(coreWords));
+                prompt = prompt.replace(/{{物品词汇}}/g, formatWords(itemWords));
+                prompt = prompt.replace(/{{环境词汇}}/g, formatWords(envWords));
+
+                return prompt;
+            }
+        }
+
+        // Nano Banana API客户端
+        class NanoBananaClient {
+            constructor(apiKey) {
+                this.apiKey = apiKey;
+                this.baseUrl = 'https://api.kie.ai/api/v1/jobs';
+            }
+
+            async createTask(prompt) {
+                const response = await fetch(`${this.baseUrl}/createTask`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${this.apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'nano-banana-pro',
+                        input: {
+                            prompt: prompt,
+                            aspect_ratio: '3:4', // A4比例
+                            resolution: '2K',
+                            output_format: 'png'
+                        }
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API请求失败: ${response.status} ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                if (data.code !== 200) {
+                    throw new Error(data.msg || '创建任务失败');
+                }
+
+                return data.data.taskId;
+            }
+
+            async queryTaskStatus(taskId) {
+                const response = await fetch(`${this.baseUrl}/recordInfo?taskId=${taskId}`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${this.apiKey}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`查询任务状态失败: ${response.status} ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                if (data.code !== 200) {
+                    throw new Error(data.msg || '查询任务失败');
+                }
+
+                return data.data;
+            }
+
+            async waitForCompletion(taskId, onProgress) {
+                let attempts = 0;
+                const maxAttempts = 60; // 最多等待5分钟
+
+                while (attempts < maxAttempts) {
+                    const status = await this.queryTaskStatus(taskId);
+
+                    onProgress && onProgress(status);
+
+                    if (status.state === 'success') {
+                        const resultJson = JSON.parse(status.resultJson);
+                        return resultJson.resultUrls[0];
+                    }
+
+                    if (status.state === 'fail') {
+                        throw new Error(status.failMsg || '生成失败');
+                    }
+
+                    // 等待5秒后重试
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                    attempts++;
+                }
+
+                throw new Error('任务超时');
+            }
+        }
+
+        // 主应用控制器
+        class App {
+            constructor() {
+                this.vocabularyGenerator = new VocabularyGenerator();
+                this.promptBuilder = new PromptBuilder();
+                this.nanoBanana = null;
+                this.currentVocabulary = [];
+                this.currentTheme = '';
+                this.currentTitle = '';
+                this.init();
+            }
+
+            init() {
+                // 加载保存的API密钥
+                const savedKey = localStorage.getItem('nano_banana_api_key');
+                if (savedKey) {
+                    document.getElementById('api-key').value = savedKey;
+                    this.nanoBanana = new NanoBananaClient(savedKey);
+                    document.getElementById('scene-input-section').classList.remove('hidden');
+                    this.showMessage('key-status', 'API密钥已加载', 'success');
+                }
+
+                // 绑定事件
+                document.getElementById('save-key').addEventListener('click', () => this.saveApiKey());
+                document.getElementById('clear-key').addEventListener('click', () => this.clearApiKey());
+                document.getElementById('generate-vocabulary').addEventListener('click', () => this.generateVocabulary());
+                document.getElementById('regenerate-vocabulary').addEventListener('click', () => this.generateVocabulary());
+                document.getElementById('confirm-vocabulary').addEventListener('click', () => this.generatePoster());
+                document.getElementById('download-image').addEventListener('click', () => this.downloadImage());
+                document.getElementById('generate-new').addEventListener('click', () => this.resetToSceneInput());
+
+                // 添加回车键支持
+                document.getElementById('api-key').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.saveApiKey();
+                });
+                document.getElementById('theme').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.generateVocabulary();
+                });
+                document.getElementById('title').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.generateVocabulary();
+                });
+            }
+
+            saveApiKey() {
+                const apiKey = document.getElementById('api-key').value.trim();
+                if (!apiKey) {
+                    this.showMessage('key-status', '请输入API密钥', 'error');
+                    return;
+                }
+
+                localStorage.setItem('nano_banana_api_key', apiKey);
+                this.nanoBanana = new NanoBananaClient(apiKey);
+                document.getElementById('scene-input-section').classList.remove('hidden');
+                this.showMessage('key-status', 'API密钥保存成功！', 'success');
+            }
+
+            clearApiKey() {
+                localStorage.removeItem('nano_banana_api_key');
+                document.getElementById('api-key').value = '';
+                this.nanoBanana = null;
+                document.getElementById('scene-input-section').classList.add('hidden');
+                this.showMessage('key-status', 'API密钥已清除', 'success');
+            }
+
+            generateVocabulary() {
+                const theme = document.getElementById('theme').value.trim();
+                const title = document.getElementById('title').value.trim();
+
+                if (!theme || !title) {
+                    alert('请输入主题和标题');
+                    return;
+                }
+
+                this.currentTheme = theme;
+                this.currentTitle = title;
+
+                // 生成词汇
+                this.currentVocabulary = this.vocabularyGenerator.generateVocabulary(theme);
+
+                // 显示词汇
+                this.displayVocabulary();
+
+                // 显示预览区
+                document.getElementById('vocabulary-preview').classList.remove('hidden');
+                document.getElementById('scene-display').textContent = theme;
+
+                // 滚动到预览区
+                document.getElementById('vocabulary-preview').scrollIntoView({ behavior: 'smooth' });
+            }
+
+            displayVocabulary() {
+                const vocabularyList = document.getElementById('vocabulary-list');
+                vocabularyList.innerHTML = '';
+
+                this.currentVocabulary.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'vocabulary-item';
+                    div.innerHTML = `
+                        <div class="chinese">${item.chinese}</div>
+                        <div class="pinyin">${item.pinyin}</div>
+                        <div class="category">${this.getCategoryName(item.category)}</div>
+                    `;
+                    vocabularyList.appendChild(div);
+                });
+            }
+
+            getCategoryName(category) {
+                const categoryMap = {
+                    'person': '人物',
+                    'object': '物品',
+                    'facility': '设施',
+                    'environment': '环境'
+                };
+                return categoryMap[category] || '其他';
+            }
+
+            async generatePoster() {
+                if (!this.nanoBanana) {
+                    alert('请先设置API密钥');
+                    return;
+                }
+
+                // 显示进度区
+                document.getElementById('progress-section').classList.remove('hidden');
+                document.getElementById('vocabulary-preview').classList.add('hidden');
+
+                // 构建提示词
+                const prompt = this.promptBuilder.buildPrompt(this.currentTheme, this.currentTitle, this.currentVocabulary);
+
+                try {
+                    // 创建任务
+                    this.updateProgress(10, '正在创建生成任务...');
+                    const taskId = await this.nanoBanana.createTask(prompt);
+
+                    // 等待完成
+                    const imageUrl = await this.nanoBanana.waitForCompletion(taskId, (status) => {
+                        if (status.state === 'waiting') {
+                            this.updateProgress(30, '任务已提交，等待处理...');
+                        } else if (status.state === 'processing') {
+                            this.updateProgress(70, '正在生成图片...');
+                        }
+                    });
+
+                    // 显示结果
+                    this.displayResult(imageUrl);
+
+                } catch (error) {
+                    console.error('生成失败:', error);
+                    alert('生成失败：' + error.message);
+                    document.getElementById('progress-section').classList.add('hidden');
+                    document.getElementById('vocabulary-preview').classList.remove('hidden');
+                }
+            }
+
+            updateProgress(percent, text) {
+                document.getElementById('progress-fill').style.width = percent + '%';
+                document.getElementById('progress-fill').textContent = percent + '%';
+                document.getElementById('progress-text').textContent = text;
+            }
+
+            displayResult(imageUrl) {
+                document.getElementById('result-image').src = imageUrl;
+                document.getElementById('result-section').classList.remove('hidden');
+                document.getElementById('progress-section').classList.add('hidden');
+
+                // 滚动到结果区
+                document.getElementById('result-section').scrollIntoView({ behavior: 'smooth' });
+            }
+
+            async downloadImage() {
+                const imageUrl = document.getElementById('result-image').src;
+
+                try {
+                    const response = await fetch(imageUrl);
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${this.currentTitle}_识字小报.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                } catch (error) {
+                    console.error('下载失败:', error);
+                    alert('下载失败，请右键图片另存为');
+                }
+            }
+
+            resetToSceneInput() {
+                document.getElementById('result-section').classList.add('hidden');
+                document.getElementById('vocabulary-preview').classList.add('hidden');
+                document.getElementById('theme').value = '';
+                document.getElementById('title').value = '';
+                document.getElementById('theme').focus();
+            }
+
+            showMessage(elementId, message, type) {
+                const element = document.getElementById(elementId);
+                element.innerHTML = `<div class="${type}-message">${message}</div>`;
+                setTimeout(() => {
+                    element.innerHTML = '';
+                }, 3000);
+            }
+        }
+
+        // 启动应用
+        document.addEventListener('DOMContentLoaded', () => {
+            new App();
+        });
+    </script>
+</body>
+</html>
